@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fretboard Training</title>
+    <style>
+        :root {
+            --wood-color: #8b5a2b;
+            --string-color: #e0e0e0;
+            --fret-color: #silver;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            text-align: center;
+            background-color: #1e1e1e;
+            color: #f0f0f0;
+            margin: 0;
+            padding: 20px 20px 130px 20px; 
+        }
+        h1 { margin-bottom: 5px; font-size: 1.5rem; }
+        p.instruction { color: #aaa; margin-bottom: 20px; min-height: 40px; }
+        
+        #top-bar {
+            margin-bottom: 25px;
+        }
+
+        #score-board {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #4caf50;
+            margin: 0;
+        }
+
+        /* Floating Controls Container */
+        #floating-controls {
+            position: fixed;
+            bottom: 70px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 99;
+        }
+
+        #floating-controls button {
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px; 
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+        }
+
+        #reset-btn {
+            background-color: #f44336;
+        }
+        #reset-btn:active { 
+            background-color: #d32f2f;
+        }
+
+        #fret-toggle-btn {
+            background-color: #607d8b;
+        }
+        #fret-toggle-btn:active {
+            background-color: #455a64;
+        }
+
+        #floating-controls button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .target-area, .interaction-area {
+            background: #2a2a2a;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            min-width: 280px;
+            margin-left: auto;
+            margin-right: auto;
+            display: inline-block;
+        }
+
+        .target-area span, .question-text {
+            display: block;
+            font-size: 1rem;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+
+        .target-note {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            margin: 0;
+        }
+
+        .note-input {
+            font-size: 1.5rem;
+            padding: 10px;
+            width: 80px;
+            text-align: center;
+            text-transform: uppercase;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background: #111;
+            color: #fff;
+            margin-right: 10px;
+        }
+
+        button.action-btn {
+            font-size: 1.2rem;
+            padding: 12px 20px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        button.action-btn:active { background-color: #1976D2; }
+
+        .feedback {
+            font-size: 1.2rem;
+            font-weight: bold;
+            min-height: 24px;
+            margin-bottom: 20px;
+        }
+        .correct { color: #4caf50; }
+        .wrong { color: #f44336; }
+        .info { color: #2196F3; }
+
+        .fretboard {
+            display: flex;
+            flex-direction: column;
+            background-color: var(--wood-color);
+            border: 2px solid #5c3a21;
+            border-radius: 5px;
+            margin: 6vh auto 35px auto;
+            width: 100%;
+            max-width: none; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .guitar-string {
+            display: flex;
+            position: relative;
+            align-items: center;
+            height: 45px;
+        }
+
+        .guitar-string::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--string-color);
+            z-index: 1;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .guitar-string:nth-child(4)::before { height: 3px; }
+        .guitar-string:nth-child(5)::before { height: 4px; }
+        .guitar-string:nth-child(6)::before { height: 5px; }
+
+        .fret {
+            flex: 1;
+            min-width: 0; 
+            height: 100%;
+            border-right: 3px solid #b0b0b0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .fret:active, .fret.selected {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .fret.target-highlight {
+            background-color: rgba(33, 150, 243, 0.6);
+            box-shadow: inset 0 0 0 2px #fff; /* Correction de la bordure ici */
+        }
+
+        .dot {
+            position: absolute;
+            width: 12px; 
+            height: 12px;
+            background-color: #e0e0e0;
+            border-radius: 50%;
+            z-index: 0;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .fret[data-fret="0"] {
+            border-right: 6px solid #fff;
+            background-color: #333;
+            flex: 0.6; 
+        }
+
+        .correct-flash { background-color: rgba(76, 175, 80, 0.7) !important; }
+        .wrong-flash { background-color: rgba(244, 67, 54, 0.7) !important; }
+        
+        .found-target { 
+            background-color: rgba(76, 175, 80, 0.8) !important; 
+            box-shadow: inset 0 0 0 2px #fff; /* Correction de la bordure ici */
+        }
+
+        #mode-selector {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #111;
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .mode-btn {
+            flex: 1;
+            max-width: 150px;
+            margin: 0 5px;
+            padding: 10px;
+            background-color: #333;
+            color: #aaa;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .mode-btn.active {
+            background-color: #2196F3;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .temp-label {
+            z-index: 10;
+            font-weight: bold;
+            color: #000;
+            background: #fff;
+            padding: 2px 5px;
+            border-radius: 3px;
+            position: absolute;
+            pointer-events: none;
+            font-size: 0.8rem; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1 id="main-title">Fretboard Memorization</h1>
+    
+    <div id="top-bar">
+        <div id="score-board">Score: <span id="score">0</span></div>
+    </div>
+
+    <!-- Floating Controls -->
+    <div id="floating-controls">
+        <button id="fret-toggle-btn" onclick="toggleFrets()">20 Frets</button>
+        <button id="reset-btn" onclick="resetCurrentMode()">Reset</button>
+    </div>
+
+    <!-- MODE 1 -->
+    <div id="mode-1" class="mode-view">
+        <p class="instruction">Touch a fret, then enter the corresponding note.</p>
+        <div id="fretboard-1" class="fretboard"></div>
+        <div id="interaction-area-1" class="interaction-area" style="display:none;">
+            <div id="question-text-1" class="question-text"></div>
+            <input type="text" id="note-input-1" class="note-input" placeholder="E.g., C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(1)">
+            <button class="action-btn" onclick="handleTextSubmit(1)">Submit</button>
+        </div>
+        <div id="feedback-1" class="feedback"></div>
+    </div>
+
+    <!-- MODE 2 -->
+    <div id="mode-2" class="mode-view" style="display:none;">
+        <p class="instruction">Find all positions of the requested note on the fretboard.</p>
+        <div id="fretboard-2" class="fretboard"></div>
+        <div class="target-area">
+            <span>Find all instances of:</span>
+            <div id="target-note-2" class="target-note">?</div>
+        </div>
+        <div id="feedback-2" class="feedback"></div>
+    </div>
+
+    <!-- MODE 3 -->
+    <div id="mode-3" class="mode-view" style="display:none;">
+        <p class="instruction">Enter the note of the randomly highlighted fret.</p>
+        <div id="fretboard-3" class="fretboard"></div>
+        <div id="interaction-area-3" class="interaction-area" style="display:inline-block;">
+            <div id="question-text-3" class="question-text">What is this note?</div>
+            <input type="text" id="note-input-3" class="note-input" placeholder="E.g., C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(3)">
+            <button class="action-btn" onclick="handleTextSubmit(3)">Submit</button>
+        </div>
+        <div id="feedback-3" class="feedback"></div>
+    </div>
+
+    <div id="mode-selector">
+        <button class="mode-btn active" data-mode="1">1. Free</button>
+        <button class="mode-btn" data-mode="2">2. Reverse (All)</button>
+        <button class="mode-btn" data-mode="3">3. Random</button>
+    </div>
+
+    <script>
+        const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const strings = [
+            { name: 'High E (e)', rootIndex: 4 }, 
+            { name: 'B', rootIndex: 11 },     
+            { name: 'G', rootIndex: 7 },     
+            { name: 'D', rootIndex: 2 },      
+            { name: 'A', rootIndex: 9 },      
+            { name: 'Low E (E)', rootIndex: 4 } 
+        ];
+
+        let numFrets = 12;
+        let currentMode = 1;
+
+        const states = {
+            1: { score: 0, targetNote: "", selectedFret: null, isWaiting: false },
+            2: { score: 0, targetNote: "", totalTargets: 0, foundTargets: 0, foundElements: [], isWaiting: false },
+            3: { score: 0, targetNote: "", selectedFret: null, isWaiting: false }
+        };
+
+        const scoreEl = document.getElementById('score');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        function toggleFrets() {
+            numFrets = numFrets === 12 ? 20 : 12;
+            document.getElementById('fret-toggle-btn').innerText = numFrets === 12 ? "20 Frets" : "12 Frets";
+            buildFretboards();
+            resetAllModes();
+        }
+
+        function resetAllModes() {
+            const activeMode = currentMode;
+            [1, 2, 3].forEach(mode => {
+                currentMode = mode;
+                resetCurrentMode();
+            });
+            currentMode = activeMode;
+            setMode(activeMode);
+        }
+
+        function buildFretboards() {
+            const singleDots = [3, 5, 7, 9, 15, 17, 19];
+            
+            [1, 2, 3].forEach(mode => {
+                const board = document.getElementById(`fretboard-${mode}`);
+                board.innerHTML = '';
+                strings.forEach((string, stringIdx) => {
+                    const stringRow = document.createElement('div');
+                    stringRow.className = 'guitar-string';
+
+                    for (let fret = 0; fret <= numFrets; fret++) {
+                        const fretCell = document.createElement('div');
+                        fretCell.className = 'fret';
+                        fretCell.dataset.string = stringIdx;
+                        fretCell.dataset.fret = fret;
+                        fretCell.dataset.stringName = string.name;
+
+                        const noteIndex = (string.rootIndex + fret) % 12;
+                        fretCell.dataset.note = notes[noteIndex];
+
+                        if (stringIdx === 2 && singleDots.includes(fret)) {
+                            const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
+                        }
+                        if ((fret === 12) && (stringIdx === 1 || stringIdx === 3)) {
+                            const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
+                        }
+
+                        fretCell.addEventListener('click', () => handleFretClick(fretCell, mode));
+                        stringRow.appendChild(fretCell);
+                    }
+                    board.appendChild(stringRow);
+                });
+            });
+        }
+
+        function clearBoardHighlights(mode) {
+            document.querySelectorAll(`#fretboard-${mode} .fret`).forEach(f => {
+                f.classList.remove('selected', 'target-highlight', 'correct-flash', 'wrong-flash', 'found-target');
+                const tempLabel = f.querySelector('.temp-label');
+                if(tempLabel) f.removeChild(tempLabel);
+            });
+            if (mode === 1 || mode === 3) {
+                states[mode].selectedFret = null;
+            }
+        }
+
+        function setFeedback(mode, msg, type = "") {
+            const fb = document.getElementById(`feedback-${mode}`);
+            fb.textContent = msg;
+            fb.className = `feedback ${type}`;
+        }
+
+        function updateScoreDisplay() {
+            scoreEl.textContent = states[currentMode].score;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            updateScoreDisplay();
+            
+            document.querySelectorAll('.mode-view').forEach(el => el.style.display = 'none');
+            document.getElementById(`mode-${mode}`).style.display = 'block';
+            
+            modeBtns.forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.mode) === mode);
+            });
+        }
+
+        function resetCurrentMode() {
+            states[currentMode].score = 0;
+            states[currentMode].isWaiting = false;
+            updateScoreDisplay();
+            
+            clearBoardHighlights(currentMode);
+            setFeedback(currentMode, "");
+
+            if (currentMode === 1) {
+                document.getElementById('interaction-area-1').style.display = 'none';
+                document.getElementById('note-input-1').value = "";
+            } else if (currentMode === 2) {
+                nextMode2Turn();
+            } else if (currentMode === 3) {
+                document.getElementById('note-input-3').value = "";
+                nextMode3Turn();
+            }
+        }
+
+        function nextMode2Turn() {
+            clearBoardHighlights(2);
+            states[2].targetNote = notes[Math.floor(Math.random() * notes.length)];
+            document.getElementById('target-note-2').textContent = states[2].targetNote;
+            
+            states[2].totalTargets = 0;
+            states[2].foundTargets = 0;
+            states[2].foundElements = [];
+            
+            document.querySelectorAll(`#fretboard-2 .fret`).forEach(f => {
+                if(f.dataset.note === states[2].targetNote) {
+                    states[2].totalTargets++;
+                }
+            });
+            
+            setFeedback(2, `Find all notes! (0 / ${states[2].totalTargets})`, "info");
+            states[2].isWaiting = false;
+        }
+
+        function nextMode3Turn() {
+            clearBoardHighlights(3);
+            const s = Math.floor(Math.random() * 6);
+            const f = Math.floor(Math.random() * (numFrets + 1));
+            
+            const cell = document.querySelector(`#fretboard-3 .fret[data-string="${s}"][data-fret="${f}"]`);
+            cell.classList.add('target-highlight');
+            states[3].selectedFret = cell;
+            states[3].targetNote = cell.dataset.note;
+            
+            document.getElementById('question-text-3').innerHTML = `What is this note?`;
+            const input = document.getElementById('note-input-3');
+            input.value = '';
+            setFeedback(3, "");
+            input.focus();
+            states[3].isWaiting = false;
+        }
+
+        function handleFretClick(fretCell, mode) {
+            if (states[mode].isWaiting || currentMode !== mode) return;
+
+            if (mode === 1) {
+                clearBoardHighlights(1);
+                fretCell.classList.add('selected');
+                states[1].selectedFret = fretCell;
+                states[1].targetNote = fretCell.dataset.note;
+                
+                document.getElementById('interaction-area-1').style.display = 'inline-block';
+                const fNum = parseInt(fretCell.dataset.fret);
+                const fName = fNum === 0 ? "open" : `fret ${fNum}`;
+                document.getElementById('question-text-1').innerHTML = `String <strong>${fretCell.dataset.stringName}</strong>, <strong>${fName}</strong>.`;
+                
+                const input = document.getElementById('note-input-1');
+                input.value = "";
+                setFeedback(1, "");
+                input.focus();
+            } 
+            else if (mode === 2) {
+                checkAnswerMode2(fretCell);
+            }
+        }
+
+        function formatInput(val) {
+            let answer = val.trim().toUpperCase();
+            const enharmonics = { 'DB': 'C#', 'EB': 'D#', 'GB': 'F#', 'AB': 'G#', 'BB': 'A#' };
+            return enharmonics[answer] || answer;
+        }
+
+        function handleTextSubmit(mode) {
+            if (!states[mode].selectedFret || states[mode].isWaiting) return;
+            
+            const inputEl = document.getElementById(`note-input-${mode}`);
+            const answer = formatInput(inputEl.value);
+            if (!answer) return;
+
+            states[mode].isWaiting = true;
+            
+            if (answer === states[mode].targetNote) {
+                setFeedback(mode, `✅ Correct! (${states[mode].targetNote})`, "correct");
+                states[mode].score += 10;
+                states[mode].selectedFret.classList.add('correct-flash');
+                showTempLabel(states[mode].selectedFret, states[mode].targetNote);
+                
+                setTimeout(() => {
+                    states[mode].isWaiting = false;
+                    if (mode === 1) {
+                        states[mode].selectedFret.classList.remove('correct-flash');
+                        inputEl.value = "";
+                        inputEl.focus();
+                    } else if (mode === 3) {
+                        nextMode3Turn();
+                    }
+                }, 1000);
+
+            } else {
+                setFeedback(mode, `❌ Wrong. The correct answer was ${states[mode].targetNote}.`, "wrong");
+                states[mode].score = Math.max(0, states[mode].score - 5);
+                states[mode].selectedFret.classList.add('wrong-flash');
+                showTempLabel(states[mode].selectedFret, states[mode].targetNote);
+                
+                setTimeout(() => {
+                    states[mode].isWaiting = false;
+                    states[mode].selectedFret.classList.remove('wrong-flash');
+                    const tempLabel = states[mode].selectedFret.querySelector('.temp-label');
+                    if (tempLabel) states[mode].selectedFret.removeChild(tempLabel);
+                    
+                    inputEl.value = "";
+                    inputEl.focus();
+                }, 1500);
+            }
+            updateScoreDisplay();
+        }
+
+        function checkAnswerMode2(fretCell) {
+            const clickedNote = fretCell.dataset.note;
+
+            if (clickedNote === states[2].targetNote) {
+                if (states[2].foundElements.includes(fretCell)) return; 
+                
+                states[2].foundElements.push(fretCell);
+                states[2].foundTargets++;
+                
+                fretCell.classList.add('found-target');
+                showTempLabel(fretCell, clickedNote);
+
+                if (states[2].foundTargets === states[2].totalTargets) {
+                    states[2].isWaiting = true;
+                    setFeedback(2, `✅ Perfect! All notes found (${states[2].foundTargets} / ${states[2].totalTargets})`, "correct");
+                    states[2].score += 20; 
+                    updateScoreDisplay();
+                    
+                    setTimeout(() => {
+                        nextMode2Turn();
+                    }, 1500);
+                } else {
+                    setFeedback(2, `Good! (${states[2].foundTargets} / ${states[2].totalTargets})`, "correct");
+                    states[2].score += 5;
+                    updateScoreDisplay();
+                }
+            } else {
+                states[2].isWaiting = true;
+                fretCell.classList.add('wrong-flash');
+                showTempLabel(fretCell, clickedNote);
+                setFeedback(2, `❌ Wrong, it was a ${clickedNote}.`, "wrong");
+                states[2].score = Math.max(0, states[2].score - 5);
+                updateScoreDisplay();
+                
+                setTimeout(() => {
+                    const tempLabel = fretCell.querySelector('.temp-label');
+                    if (tempLabel && !states[2].foundElements.includes(fretCell)) fretCell.removeChild(tempLabel);
+                    fretCell.classList.remove('wrong-flash');
+                    
+                    setFeedback(2, `Find all notes! (${states[2].foundTargets} / ${states[2].totalTargets})`, "info");
+                    states[2].isWaiting = false;
+                }, 1200);
+            }
+        }
+
+        function showTempLabel(cell, text) {
+            if (!cell.querySelector('.temp-label')) {
+                const label = document.createElement('span');
+                label.className = 'temp-label';
+                label.textContent = text;
+                cell.appendChild(label);
+            }
+        }
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const mode = parseInt(e.target.dataset.mode);
+                if(currentMode !== mode) setMode(mode);
+            });
+        });
+
+        // Initialization
+        buildFretboards();
+        resetAllModes(); 
+    </script>
+</body>
+</html>
