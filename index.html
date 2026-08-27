@@ -3,147 +3,209 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fretboard Training</title>
+    <title>Fretboard Training - Garage Rock Edition</title>
     <style>
         :root {
-            --wood-color: #8b5a2b;
-            --string-color: #e0e0e0;
-            --fret-color: #silver;
+            --bg-base: #232328; /* Éclairci pour contraster avec le manche sombre */
+            --text-main: #ffffff;
+            --text-sub: #cbd5e1;
+            --rock-red: #e11d48;
+            --rock-red-glow: rgba(225, 29, 72, 0.5);
+            --amp-panel: #18181b;
+            --fret-metal: #a1a1aa;
+            --wood-rosewood: #140d08; /* Bois plus foncé pour détacher la guitare */
+            --string-bright: #ffffff;
         }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             text-align: center;
-            background-color: #1e1e1e;
-            color: #f0f0f0;
+            background-color: var(--bg-base);
+            /* Texture studio / tapis rock avec contraste renforcé */
+            background-image: 
+                radial-gradient(circle at 50% 30%, rgba(225, 29, 72, 0.12) 0%, transparent 70%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 2px, transparent 0, transparent 16px),
+                repeating-linear-gradient(-45deg, rgba(225, 29, 72, 0.05) 0, rgba(225, 29, 72, 0.05) 2px, transparent 0, transparent 16px);
+            color: var(--text-main);
             margin: 0;
-            padding: 20px 20px 130px 20px; 
-        }
-        h1 { margin-bottom: 5px; font-size: 1.5rem; }
-        p.instruction { color: #aaa; margin-bottom: 20px; min-height: 40px; }
-        
-        #top-bar {
-            margin-bottom: 25px;
+            padding: 24px 16px 130px 16px;
+            -webkit-font-smoothing: antialiased;
         }
 
-        #score-board {
-            font-size: 1.3rem;
-            font-weight: bold;
-            color: #4caf50;
-            margin: 0;
+        /* Top Header : distribue les 3 phrases sur l'espace vertical disponible */
+        .header-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            gap: 0;
+            min-height: 25vh; /* Occupe le quart supérieur de l'écran */
+            margin: 0 auto 20px auto;
+            max-width: 600px;
+        }
+      
+        h1 { 
+            margin: 0; 
+            font-size: 1.5rem; 
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8), 0 0 15px var(--rock-red-glow);
+        }
+
+        .score-badge {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #fb7185;
+            background: rgba(15, 15, 18, 0.8);
+            border: 1px solid rgba(225, 29, 72, 0.6);
+            padding: 6px 16px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            display: inline-block;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        p.instruction { 
+            color: var(--text-sub); 
+            margin: 0; 
+            font-size: 0.95rem;
+            font-weight: 500;
+            min-height: 24px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
         }
 
         /* Floating Controls Container */
         #floating-controls {
             position: fixed;
             bottom: 70px;
-            right: 20px;
+            right: 16px;
             display: flex;
-            gap: 12px;
+            gap: 10px;
             z-index: 99;
         }
 
         #floating-controls button {
             color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 50px; 
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px 18px;
+            border-radius: 30px; 
             cursor: pointer;
-            font-weight: bold;
-            font-size: 1rem;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
-            transition: transform 0.1s;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+            transition: transform 0.1s, background-color 0.2s;
         }
 
         #reset-btn {
-            background-color: #f44336;
+            background-color: var(--rock-red);
         }
         #reset-btn:active { 
-            background-color: #d32f2f;
+            background-color: #be123c;
         }
 
         #fret-toggle-btn {
-            background-color: #607d8b;
+            background-color: #18181b;
         }
         #fret-toggle-btn:active {
-            background-color: #455a64;
+            background-color: #27272a;
         }
 
         #floating-controls button:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            transform: scale(0.96);
         }
 
         .target-area, .interaction-area {
-            background: #2a2a2a;
-            padding: 15px 20px;
-            border-radius: 10px;
+            background: var(--amp-panel);
+            padding: 16px 24px;
+            border-radius: 12px;
             margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            min-width: 280px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+            min-width: 260px;
             margin-left: auto;
             margin-right: auto;
             display: inline-block;
+            border: 2px solid #3f3f46;
         }
 
         .target-area span, .question-text {
             display: block;
-            font-size: 1rem;
-            color: #aaa;
-            margin-bottom: 10px;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .target-note {
             font-size: 3rem;
-            font-weight: bold;
+            font-weight: 900;
             color: #fff;
             margin: 0;
+            line-height: 1;
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
         }
 
         .note-input {
-            font-size: 1.5rem;
-            padding: 10px;
-            width: 80px;
+            font-size: 1.4rem;
+            padding: 8px;
+            width: 70px;
             text-align: center;
             text-transform: uppercase;
-            border-radius: 5px;
-            border: 1px solid #555;
-            background: #111;
+            border-radius: 8px;
+            border: 2px solid #52525b;
+            background: #09090b;
             color: #fff;
-            margin-right: 10px;
+            margin-right: 8px;
+            font-weight: 700;
+        }
+        .note-input:focus {
+            outline: none;
+            border-color: var(--rock-red);
+            box-shadow: 0 0 8px var(--rock-red-glow);
         }
 
         button.action-btn {
-            font-size: 1.2rem;
-            padding: 12px 20px;
-            background-color: #2196F3;
+            font-size: 1rem;
+            padding: 10px 18px;
+            background-color: var(--rock-red);
             color: white;
             border: none;
-            border-radius: 5px;
+            border-radius: 8px;
             cursor: pointer;
+            font-weight: 700;
             touch-action: manipulation;
+            box-shadow: 0 2px 8px var(--rock-red-glow);
         }
-        button.action-btn:active { background-color: #1976D2; }
+        button.action-btn:active { background-color: #be123c; }
 
         .feedback {
-            font-size: 1.2rem;
-            font-weight: bold;
+            font-size: 1rem;
+            font-weight: 700;
             min-height: 24px;
             margin-bottom: 20px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
         }
-        .correct { color: #4caf50; }
-        .wrong { color: #f44336; }
-        .info { color: #2196F3; }
+        .correct { color: #4ade80; }
+        .wrong { color: #fb7185; }
+        .info { color: #38bdf8; }
 
-        .fretboard {
+        /* Fretboard - High-contrast Rosewood neck */
+       .fretboard {
             display: flex;
             flex-direction: column;
-            background-color: var(--wood-color);
-            border: 2px solid #5c3a21;
-            border-radius: 5px;
-            margin: 6vh auto 35px auto;
+            background-color: var(--wood-rosewood);
+            background-image: 
+                linear-gradient(90deg, rgba(255,255,255,0.03) 0%, transparent 100%),
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.4) 0, rgba(0,0,0,0.4) 2px, transparent 2px, transparent 6px);
+            border: 4px solid #000000;
+            border-radius: 6px;
+            margin: 0 auto 35px auto; /* Marge haute remise à 0 pour laisser le header gérer l'espace */
             width: 100%;
             max-width: none; 
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.1);
             position: relative;
         }
 
@@ -151,7 +213,7 @@
             display: flex;
             position: relative;
             align-items: center;
-            height: 45px;
+            height: 44px;
         }
 
         .guitar-string::before {
@@ -160,120 +222,130 @@
             left: 0;
             right: 0;
             height: 2px;
-            background-color: var(--string-color);
+            background-color: var(--string-bright);
             z-index: 1;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.95);
         }
 
-        .guitar-string:nth-child(4)::before { height: 3px; }
-        .guitar-string:nth-child(5)::before { height: 4px; }
-        .guitar-string:nth-child(6)::before { height: 5px; }
+        .guitar-string:nth-child(4)::before { height: 3px; background-color: #e4e4e7; }
+        .guitar-string:nth-child(5)::before { height: 4px; background-color: #cbd5e1; }
+        .guitar-string:nth-child(6)::before { height: 5px; background-color: #94a3b8; }
 
         .fret {
             flex: 1;
             min-width: 0; 
             height: 100%;
-            border-right: 3px solid #b0b0b0;
+            border-right: 2px solid var(--fret-metal);
             display: flex;
             justify-content: center;
             align-items: center;
             position: relative;
             z-index: 2;
             cursor: pointer;
-            transition: background-color 0.2s;
+            transition: background-color 0.15s;
         }
 
         .fret:active, .fret.selected {
-            background-color: rgba(255, 255, 255, 0.4);
+            background-color: rgba(255, 255, 255, 0.25);
         }
         
         .fret.target-highlight {
-            background-color: rgba(33, 150, 243, 0.6);
-            box-shadow: inset 0 0 0 2px #fff; /* Correction de la bordure ici */
+            background-color: rgba(225, 29, 72, 0.55);
+            box-shadow: inset 0 0 0 2px #fff;
         }
 
         .dot {
             position: absolute;
-            width: 12px; 
-            height: 12px;
-            background-color: #e0e0e0;
+            width: 10px; 
+            height: 10px;
+            background-color: #f1f5f9;
             border-radius: 50%;
             z-index: 0;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            opacity: 0.7;
+            opacity: 0.9;
             pointer-events: none;
+            box-shadow: 0 0 6px rgba(255,255,255,0.6);
         }
 
         .fret[data-fret="0"] {
-            border-right: 6px solid #fff;
-            background-color: #333;
+            border-right: 6px solid #ffffff;
+            background-color: #000000;
             flex: 0.6; 
         }
 
-        .correct-flash { background-color: rgba(76, 175, 80, 0.7) !important; }
-        .wrong-flash { background-color: rgba(244, 67, 54, 0.7) !important; }
+        .correct-flash { background-color: rgba(74, 222, 128, 0.7) !important; }
+        .wrong-flash { background-color: rgba(225, 29, 72, 0.8) !important; }
         
         .found-target { 
-            background-color: rgba(76, 175, 80, 0.8) !important; 
-            box-shadow: inset 0 0 0 2px #fff; /* Correction de la bordure ici */
+            background-color: rgba(74, 222, 128, 0.75) !important; 
+            box-shadow: inset 0 0 0 2px #fff;
         }
 
+        /* Bottom Mode Selector */
         #mode-selector {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background-color: #111;
+            background-color: rgba(15, 15, 18, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
             display: flex;
             justify-content: center;
-            padding: 10px;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+            padding: 10px 12px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.7);
+            border-top: 1px solid #3f3f46;
             z-index: 100;
         }
 
         .mode-btn {
             flex: 1;
-            max-width: 150px;
-            margin: 0 5px;
-            padding: 10px;
-            background-color: #333;
-            color: #aaa;
-            border: none;
-            border-radius: 5px;
-            font-size: 0.9rem;
+            max-width: 140px;
+            margin: 0 4px;
+            padding: 10px 12px;
+            background-color: #27272a;
+            color: var(--text-sub);
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
             cursor: pointer;
+            transition: all 0.2s;
         }
 
         .mode-btn.active {
-            background-color: #2196F3;
+            background-color: var(--rock-red);
             color: #fff;
-            font-weight: bold;
+            border-color: #fb7185;
+            box-shadow: 0 0 12px var(--rock-red-glow);
         }
 
         .temp-label {
             z-index: 10;
-            font-weight: bold;
-            color: #000;
-            background: #fff;
+            font-weight: 900;
+            color: #000000;
+            background: #ffffff;
             padding: 2px 5px;
-            border-radius: 3px;
+            border-radius: 4px;
             position: absolute;
             pointer-events: none;
-            font-size: 0.8rem; 
+            font-size: 0.75rem; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.9);
         }
     </style>
 </head>
 <body>
 
-    <h1 id="main-title">Fretboard Memorization</h1>
-    
-    <div id="top-bar">
-        <div id="score-board">Score: <span id="score">0</span></div>
+    <div class="header-container">
+        <h1 id="main-title">Fretboard Training</h1>
+        <div class="score-badge">Score: <span id="score">0</span></div>
+        <p id="instruction-1" class="instruction">Touch a fret, then enter the corresponding note.</p>
+        <p id="instruction-2" class="instruction" style="display:none;">Find all positions of the requested note on the fretboard.</p>
+        <p id="instruction-3" class="instruction" style="display:none;">Enter the note of the randomly highlighted fret.</p>
     </div>
 
-    <!-- Floating Controls -->
     <div id="floating-controls">
         <button id="fret-toggle-btn" onclick="toggleFrets()">20 Frets</button>
         <button id="reset-btn" onclick="resetCurrentMode()">Reset</button>
@@ -281,11 +353,10 @@
 
     <!-- MODE 1 -->
     <div id="mode-1" class="mode-view">
-        <p class="instruction">Touch a fret, then enter the corresponding note.</p>
         <div id="fretboard-1" class="fretboard"></div>
         <div id="interaction-area-1" class="interaction-area" style="display:none;">
             <div id="question-text-1" class="question-text"></div>
-            <input type="text" id="note-input-1" class="note-input" placeholder="E.g., C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(1)">
+            <input type="text" id="note-input-1" class="note-input" placeholder="C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(1)">
             <button class="action-btn" onclick="handleTextSubmit(1)">Submit</button>
         </div>
         <div id="feedback-1" class="feedback"></div>
@@ -293,7 +364,6 @@
 
     <!-- MODE 2 -->
     <div id="mode-2" class="mode-view" style="display:none;">
-        <p class="instruction">Find all positions of the requested note on the fretboard.</p>
         <div id="fretboard-2" class="fretboard"></div>
         <div class="target-area">
             <span>Find all instances of:</span>
@@ -304,11 +374,10 @@
 
     <!-- MODE 3 -->
     <div id="mode-3" class="mode-view" style="display:none;">
-        <p class="instruction">Enter the note of the randomly highlighted fret.</p>
         <div id="fretboard-3" class="fretboard"></div>
         <div id="interaction-area-3" class="interaction-area" style="display:inline-block;">
             <div id="question-text-3" class="question-text">What is this note?</div>
-            <input type="text" id="note-input-3" class="note-input" placeholder="E.g., C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(3)">
+            <input type="text" id="note-input-3" class="note-input" placeholder="C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(3)">
             <button class="action-btn" onclick="handleTextSubmit(3)">Submit</button>
         </div>
         <div id="feedback-3" class="feedback"></div>
@@ -316,7 +385,7 @@
 
     <div id="mode-selector">
         <button class="mode-btn active" data-mode="1">1. Free</button>
-        <button class="mode-btn" data-mode="2">2. Reverse (All)</button>
+        <button class="mode-btn" data-mode="2">2. Reverse</button>
         <button class="mode-btn" data-mode="3">3. Random</button>
     </div>
 
@@ -422,6 +491,10 @@
             
             document.querySelectorAll('.mode-view').forEach(el => el.style.display = 'none');
             document.getElementById(`mode-${mode}`).style.display = 'block';
+
+            [1, 2, 3].forEach(m => {
+                document.getElementById(`instruction-${m}`).style.display = m === mode ? 'block' : 'none';
+            });
             
             modeBtns.forEach(btn => {
                 btn.classList.toggle('active', parseInt(btn.dataset.mode) === mode);
@@ -620,7 +693,6 @@
             });
         });
 
-        // Initialization
         buildFretboards();
         resetAllModes(); 
     </script>
