@@ -6,14 +6,16 @@
     <title>Fretboard Training - Garage Rock Edition</title>
     <style>
         :root {
-            --bg-base: #232328; /* Éclairci pour contraster avec le manche sombre */
+            --bg-base: #232328;
             --text-main: #ffffff;
             --text-sub: #cbd5e1;
             --rock-red: #e11d48;
             --rock-red-glow: rgba(225, 29, 72, 0.5);
+            --rock-green: #10b981;
+            --rock-green-glow: rgba(16, 185, 129, 0.5);
             --amp-panel: #18181b;
             --fret-metal: #a1a1aa;
-            --wood-rosewood: #140d08; /* Bois plus foncé pour détacher la guitare */
+            --wood-rosewood: #140d08;
             --string-bright: #ffffff;
         }
 
@@ -21,7 +23,6 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             text-align: center;
             background-color: var(--bg-base);
-            /* Texture studio / tapis rock avec contraste renforcé */
             background-image: 
                 radial-gradient(circle at 50% 30%, rgba(225, 29, 72, 0.12) 0%, transparent 70%),
                 repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 2px, transparent 0, transparent 16px),
@@ -32,18 +33,18 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Top Header : distribue les 3 phrases sur l'espace vertical disponible */
+        /* Top Header */
         .header-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-evenly;
             gap: 0;
-            min-height: 25vh; /* Occupe le quart supérieur de l'écran */
+            min-height: 25vh;
             margin: 0 auto 20px auto;
             max-width: 600px;
         }
-      
+
         h1 { 
             margin: 0; 
             font-size: 1.5rem; 
@@ -192,8 +193,8 @@
         .wrong { color: #fb7185; }
         .info { color: #38bdf8; }
 
-        /* Fretboard - High-contrast Rosewood neck */
-       .fretboard {
+        /* Fretboard */
+        .fretboard {
             display: flex;
             flex-direction: column;
             background-color: var(--wood-rosewood);
@@ -202,7 +203,7 @@
                 repeating-linear-gradient(0deg, rgba(0,0,0,0.4) 0, rgba(0,0,0,0.4) 2px, transparent 2px, transparent 6px);
             border: 4px solid #000000;
             border-radius: 6px;
-            margin: 0 auto 35px auto; /* Marge haute remise à 0 pour laisser le header gérer l'espace */
+            margin: 0 auto 35px auto;
             width: 100%;
             max-width: none; 
             box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.1);
@@ -283,6 +284,22 @@
             box-shadow: inset 0 0 0 2px #fff;
         }
 
+  /* Mode 0 Static Label : 2x plus grand, bien centré et lisible */
+        .static-label {
+            z-index: 10;
+            font-weight: 900;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 2px 6px;
+            border-radius: 4px;
+            position: absolute;
+            pointer-events: none;
+            font-size: 1.45rem; /* ~2x plus gros que le 0.72rem précédent */
+            text-shadow: 0 2px 4px #000;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
         /* Bottom Mode Selector */
         #mode-selector {
             position: fixed;
@@ -302,14 +319,14 @@
 
         .mode-btn {
             flex: 1;
-            max-width: 140px;
-            margin: 0 4px;
-            padding: 10px 12px;
+            max-width: 120px;
+            margin: 0 3px;
+            padding: 10px 8px;
             background-color: #27272a;
             color: var(--text-sub);
             border: 1px solid #3f3f46;
             border-radius: 8px;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
@@ -320,6 +337,14 @@
             color: #fff;
             border-color: #fb7185;
             box-shadow: 0 0 12px var(--rock-red-glow);
+        }
+
+        /* Mode 0 Special Green Style */
+        .mode-btn[data-mode="0"].active {
+            background-color: var(--rock-green);
+            color: #fff;
+            border-color: #34d399;
+            box-shadow: 0 0 12px var(--rock-green-glow);
         }
 
         .temp-label {
@@ -340,7 +365,8 @@
 
     <div class="header-container">
         <h1 id="main-title">Fretboard Training</h1>
-        <div class="score-badge">Score: <span id="score">0</span></div>
+        <div class="score-badge" id="score-badge-wrap">Score: <span id="score">0</span></div>
+        <p id="instruction-0" class="instruction" style="display:none;">Overview of all notes across the fretboard.</p>
         <p id="instruction-1" class="instruction">Touch a fret, then enter the corresponding note.</p>
         <p id="instruction-2" class="instruction" style="display:none;">Find all positions of the requested note on the fretboard.</p>
         <p id="instruction-3" class="instruction" style="display:none;">Enter the note of the randomly highlighted fret.</p>
@@ -349,6 +375,11 @@
     <div id="floating-controls">
         <button id="fret-toggle-btn" onclick="toggleFrets()">20 Frets</button>
         <button id="reset-btn" onclick="resetCurrentMode()">Reset</button>
+    </div>
+
+    <!-- MODE 0 -->
+    <div id="mode-0" class="mode-view" style="display:none;">
+        <div id="fretboard-0" class="fretboard"></div>
     </div>
 
     <!-- MODE 1 -->
@@ -384,6 +415,7 @@
     </div>
 
     <div id="mode-selector">
+        <button class="mode-btn" data-mode="0">0. Learn</button>
         <button class="mode-btn active" data-mode="1">1. Free</button>
         <button class="mode-btn" data-mode="2">2. Reverse</button>
         <button class="mode-btn" data-mode="3">3. Random</button>
@@ -404,12 +436,15 @@
         let currentMode = 1;
 
         const states = {
+            0: { score: 0, isWaiting: false },
             1: { score: 0, targetNote: "", selectedFret: null, isWaiting: false },
             2: { score: 0, targetNote: "", totalTargets: 0, foundTargets: 0, foundElements: [], isWaiting: false },
             3: { score: 0, targetNote: "", selectedFret: null, isWaiting: false }
         };
 
         const scoreEl = document.getElementById('score');
+        const scoreBadgeWrap = document.getElementById('score-badge-wrap');
+        const resetBtn = document.getElementById('reset-btn');
         const modeBtns = document.querySelectorAll('.mode-btn');
 
         function toggleFrets() {
@@ -421,7 +456,7 @@
 
         function resetAllModes() {
             const activeMode = currentMode;
-            [1, 2, 3].forEach(mode => {
+            [0, 1, 2, 3].forEach(mode => {
                 currentMode = mode;
                 resetCurrentMode();
             });
@@ -432,7 +467,7 @@
         function buildFretboards() {
             const singleDots = [3, 5, 7, 9, 15, 17, 19];
             
-            [1, 2, 3].forEach(mode => {
+            [0, 1, 2, 3].forEach(mode => {
                 const board = document.getElementById(`fretboard-${mode}`);
                 board.innerHTML = '';
                 strings.forEach((string, stringIdx) => {
@@ -447,7 +482,8 @@
                         fretCell.dataset.stringName = string.name;
 
                         const noteIndex = (string.rootIndex + fret) % 12;
-                        fretCell.dataset.note = notes[noteIndex];
+                        const noteName = notes[noteIndex];
+                        fretCell.dataset.note = noteName;
 
                         if (stringIdx === 2 && singleDots.includes(fret)) {
                             const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
@@ -456,7 +492,15 @@
                             const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
                         }
 
-                        fretCell.addEventListener('click', () => handleFretClick(fretCell, mode));
+                        if (mode === 0) {
+                            const label = document.createElement('span');
+                            label.className = 'static-label';
+                            label.textContent = noteName;
+                            fretCell.appendChild(label);
+                        } else {
+                            fretCell.addEventListener('click', () => handleFretClick(fretCell, mode));
+                        }
+
                         stringRow.appendChild(fretCell);
                     }
                     board.appendChild(stringRow);
@@ -465,6 +509,7 @@
         }
 
         function clearBoardHighlights(mode) {
+            if (mode === 0) return;
             document.querySelectorAll(`#fretboard-${mode} .fret`).forEach(f => {
                 f.classList.remove('selected', 'target-highlight', 'correct-flash', 'wrong-flash', 'found-target');
                 const tempLabel = f.querySelector('.temp-label');
@@ -477,8 +522,10 @@
 
         function setFeedback(mode, msg, type = "") {
             const fb = document.getElementById(`feedback-${mode}`);
-            fb.textContent = msg;
-            fb.className = `feedback ${type}`;
+            if (fb) {
+                fb.textContent = msg;
+                fb.className = `feedback ${type}`;
+            }
         }
 
         function updateScoreDisplay() {
@@ -492,10 +539,18 @@
             document.querySelectorAll('.mode-view').forEach(el => el.style.display = 'none');
             document.getElementById(`mode-${mode}`).style.display = 'block';
 
-            [1, 2, 3].forEach(m => {
+            [0, 1, 2, 3].forEach(m => {
                 document.getElementById(`instruction-${m}`).style.display = m === mode ? 'block' : 'none';
             });
             
+            if (mode === 0) {
+                scoreBadgeWrap.style.visibility = 'hidden';
+                resetBtn.style.display = 'none';
+            } else {
+                scoreBadgeWrap.style.visibility = 'visible';
+                resetBtn.style.display = 'block';
+            }
+
             modeBtns.forEach(btn => {
                 btn.classList.toggle('active', parseInt(btn.dataset.mode) === mode);
             });
