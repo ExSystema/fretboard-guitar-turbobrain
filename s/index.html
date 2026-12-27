@@ -231,7 +231,12 @@ function tabSvg(it){
       if(Math.floor(p/per)!==r)return;
       const x=24+(p%per+.5)*sw, y=12+line*14, wd=String(fret).length>1?17:11;
       s+='<g data-i="'+i+'"><rect x="'+(x-wd/2)+'" y="'+(y-7)+'" width="'+wd+'" height="14" rx="3"/><text x="'+x+'" y="'+(y+4.5)+'">'+fret+'</text></g>';
-      if(m) s+='<text class="t" x="'+x+'" y="94">'+m[0]+'</text>';
+      /* les signes s’écrivent sur la corde : h, p, / avant le chiffre ; b, ~ après */
+      for(const ch of m){ if(!'hp/b~'.includes(ch))continue;
+        let mx=x+wd/2+6;
+        if('hp/'.includes(ch)){ const av=it.q.filter(n=>n[1]===line&&n[0]<p&&Math.floor(n[0]/per)===r).pop(); mx=av&&p-av[0]<=4?(24+(av[0]%per+.5)*sw+x)/2:x-wd/2-6; }
+        s+='<rect x="'+(mx-4.5)+'" y="'+(y-6)+'" width="9" height="12"/><text class="t" x="'+mx+'" y="'+(y+4)+'">'+ch+'</text>';
+      }
     });
     h+=s+'</svg>';
   }
