@@ -46,17 +46,6 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--teal)}
 <main>
 <h1>Métronome<br>et rythmiques</h1>
 
-<section class="star">
-<h2>Une minute de changements</h2>
-<select id="pair" aria-label="Accords à alterner">
-  <option>Em ↔ Am</option><option>A ↔ D</option><option>G ↔ D</option><option>Em ↔ C</option><option>C ↔ F</option>
-</select>
-<div id="count">0</div>
-<p class="hint" id="info" style="text-align:center">60 secondes. Touchez le grand bouton à chaque changement propre.</p>
-<button id="plus" disabled>+ 1 changement</button>
-<button class="go" id="timer" aria-pressed="false">Lancer la minute</button>
-</section>
-
 <h2>Métronome</h2>
 <div class="row">
   <button class="step" id="minus" aria-label="Ralentir">−</button>
@@ -195,31 +184,10 @@ $('minus').onclick=()=>setBpm(bpm-2);
 $('more').onclick=()=>setBpm(bpm+2);
 $('play').onclick=()=>playing?stop():start();
 
-/* chronomètre d'une minute */
-let count=0, left=0, tick;
-const best=()=>{ try{return +localStorage.getItem('best '+$('pair').value)||0}catch(e){return 0} };
-const idle=()=>{ const b=best(); $('info').textContent=b?'Votre record sur ces accords : '+b+'.':'60 secondes. Touchez le grand bouton à chaque changement propre.'; };
-function endTimer(done){
-  clearInterval(tick); $('plus').disabled=true; $('timer').textContent='Lancer la minute'; $('timer').setAttribute('aria-pressed','false');
-  if(done){ init(); click(ctx.currentTime,true); click(ctx.currentTime+.2,true);
-    const record=count>best(); if(record){try{localStorage.setItem('best '+$('pair').value,count)}catch(e){}}
-    $('info').textContent=record?'Terminé. Nouveau record : '+count+'.':'Terminé : '+count+'. Record : '+best()+'.'; }
-  else idle();
-  left=0;
-}
-$('timer').onclick=()=>{
-  if(left){ endTimer(false); return; }
-  init(); count=0; $('count').textContent=0; const end=Date.now()+60000; left=60;
-  $('plus').disabled=false; $('timer').textContent='Annuler'; $('timer').setAttribute('aria-pressed','true'); $('info').textContent='60 secondes restantes';
-  tick=setInterval(()=>{ left=Math.ceil((end-Date.now())/1000); if(left<=0)endTimer(true); else $('info').textContent=left+' secondes restantes'; },200);
-};
-$('plus').onclick=()=>{ $('count').textContent=++count; };
-$('pair').onchange=idle;
-
 /* lien direct vers une rythmique : #r4 */
 function fromHash(){ const m=location.hash.match(/^#r(\d+)$/i); if(m&&+m[1]>=1&&+m[1]<=R.length) pick(+m[1]-1); }
 addEventListener('hashchange',fromHash);
-function boot(d){ if(d&&d.bpm)setBpm(d.bpm); pick(d&&d.cur||0); idle(); fromHash(); }
+function boot(d){ if(d&&d.bpm)setBpm(d.bpm); pick(d&&d.cur||0); fromHash(); }
 boot();
 </script>
 </body>
