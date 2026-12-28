@@ -345,7 +345,7 @@ function show(){
   if(p){
     m.appendChild(el('p',{class:'kick'},'Tome '+p.t)); m.appendChild(el('h1',{},p.title)); m.appendChild(nav(c));
     p.items.forEach(it=>m.appendChild(card(it)));
-    m.appendChild(nav(c));
+
     setBpm((p.items.find(i=>i.bpm)||{}).bpm||70);
     m.appendChild(el('p',{class:'hint'},'Aucun son ? Montez le volume et coupez le mode silencieux du téléphone.'));
     m.appendChild(el('p',{},'<a href="#t'+p.t+'">Tous les sons du tome '+p.t+'</a>'));
