@@ -40,7 +40,7 @@
             align-items: center;
             justify-content: space-evenly;
             gap: 0;
-            min-height: 25vh;
+            min-height: 14vh;
             margin: 0 auto 20px auto;
             max-width: 600px;
         }
@@ -149,38 +149,16 @@
             text-shadow: 0 0 15px rgba(255,255,255,0.5);
         }
 
-        .note-input {
-            font-size: 1.4rem;
-            padding: 8px;
-            width: 70px;
-            text-align: center;
-            text-transform: uppercase;
-            border-radius: 8px;
-            border: 2px solid #52525b;
-            background: #09090b;
-            color: #fff;
-            margin-right: 8px;
-            font-weight: 700;
+        /* Note keypad: the only keys the game needs */
+        .keys { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; width: min(calc(100vw - 60px), 430px); margin: 0 auto; }
+        .keys button {
+            grid-column: span 2; height: 46px; padding: 0; border-radius: 8px; border: 1px solid #52525b;
+            background: #09090b; color: #fff; font-size: 1.15rem; font-weight: 800; cursor: pointer;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent;
         }
-        .note-input:focus {
-            outline: none;
-            border-color: var(--rock-red);
-            box-shadow: 0 0 8px var(--rock-red-glow);
-        }
-
-        button.action-btn {
-            font-size: 1rem;
-            padding: 10px 18px;
-            background-color: var(--rock-red);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 700;
-            touch-action: manipulation;
-            box-shadow: 0 2px 8px var(--rock-red-glow);
-        }
-        button.action-btn:active { background-color: #be123c; }
+        .interaction-area { padding-left: 10px; padding-right: 10px; }
+        .keys button.sharp { background: #3f3f46; font-size: 1rem; }
+        .keys button:active { background: var(--rock-red); }
 
         .feedback {
             font-size: 1rem;
@@ -359,6 +337,30 @@
             font-size: 0.75rem; 
             box-shadow: 0 2px 6px rgba(0,0,0,0.9);
         }
+    
+        /* Phone held sideways: everything fits on one screen */
+        @media (orientation: landscape) and (max-height: 560px) {
+            body { padding: 4px 8px 50px 8px; }
+            .header-container { flex-direction: row; justify-content: center; gap: 14px; min-height: 0; max-width: none; margin-bottom: 4px; }
+            h1 { display: none; }
+            .score-badge { font-size: 0.8rem; padding: 2px 10px; }
+            p.instruction { font-size: 0.8rem; min-height: 0; }
+            .fretboard { margin-bottom: 6px; border-width: 2px; }
+            .guitar-string { height: min(34px, 7.6vh); }
+            .static-label { font-size: 0.9rem; padding: 0 4px; }
+            .dot { width: 7px; height: 7px; }
+            .interaction-area, .target-area { padding: 4px 8px; margin-bottom: 2px; border-width: 1px; }
+            .question-text, .target-area span { font-size: 0.7rem; margin-bottom: 3px; }
+            .target-area span { display: inline; margin-right: 8px; }
+            .target-note { display: inline-block; font-size: 1.5rem; }
+            .keys { grid-template-columns: repeat(12, 1fr); width: min(94vw, 640px); gap: 4px; }
+            .keys button { grid-column: auto !important; grid-row: auto !important; height: 38px; font-size: 0.95rem; }
+            .feedback { font-size: 0.85rem; min-height: 18px; margin-bottom: 0; }
+            #mode-selector { padding: 5px 8px; }
+            .mode-btn { padding: 6px; }
+            #floating-controls { top: 4px; bottom: auto; right: 8px; }
+            #floating-controls button { padding: 4px 12px; font-size: 0.75rem; }
+        }
     </style>
 </head>
 <body>
@@ -387,8 +389,7 @@
         <div id="fretboard-1" class="fretboard"></div>
         <div id="interaction-area-1" class="interaction-area" style="display:none;">
             <div id="question-text-1" class="question-text"></div>
-            <input type="text" id="note-input-1" class="note-input" placeholder="C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(1)">
-            <button class="action-btn" onclick="handleTextSubmit(1)">Submit</button>
+            <div class="keys" data-mode="1"></div>
         </div>
         <div id="feedback-1" class="feedback"></div>
     </div>
@@ -408,8 +409,7 @@
         <div id="fretboard-3" class="fretboard"></div>
         <div id="interaction-area-3" class="interaction-area" style="display:inline-block;">
             <div id="question-text-3" class="question-text">What is this note?</div>
-            <input type="text" id="note-input-3" class="note-input" placeholder="C#" autocomplete="off" maxlength="2" onkeypress="if(event.key === 'Enter') handleTextSubmit(3)">
-            <button class="action-btn" onclick="handleTextSubmit(3)">Submit</button>
+            <div class="keys" data-mode="3"></div>
         </div>
         <div id="feedback-3" class="feedback"></div>
     </div>
@@ -566,11 +566,9 @@
 
             if (currentMode === 1) {
                 document.getElementById('interaction-area-1').style.display = 'none';
-                document.getElementById('note-input-1').value = "";
             } else if (currentMode === 2) {
                 nextMode2Turn();
             } else if (currentMode === 3) {
-                document.getElementById('note-input-3').value = "";
                 nextMode3Turn();
             }
         }
@@ -605,10 +603,7 @@
             states[3].targetNote = cell.dataset.note;
             
             document.getElementById('question-text-3').innerHTML = `What is this note?`;
-            const input = document.getElementById('note-input-3');
-            input.value = '';
             setFeedback(3, "");
-            input.focus();
             states[3].isWaiting = false;
         }
 
@@ -626,10 +621,7 @@
                 const fName = fNum === 0 ? "open" : `fret ${fNum}`;
                 document.getElementById('question-text-1').innerHTML = `String <strong>${fretCell.dataset.stringName}</strong>, <strong>${fName}</strong>.`;
                 
-                const input = document.getElementById('note-input-1');
-                input.value = "";
                 setFeedback(1, "");
-                input.focus();
             } 
             else if (mode === 2) {
                 checkAnswerMode2(fretCell);
@@ -642,11 +634,10 @@
             return enharmonics[answer] || answer;
         }
 
-        function handleTextSubmit(mode) {
+        function handleAnswer(mode, value) {
             if (!states[mode].selectedFret || states[mode].isWaiting) return;
             
-            const inputEl = document.getElementById(`note-input-${mode}`);
-            const answer = formatInput(inputEl.value);
+            const answer = formatInput(value);
             if (!answer) return;
 
             states[mode].isWaiting = true;
@@ -661,8 +652,6 @@
                     states[mode].isWaiting = false;
                     if (mode === 1) {
                         states[mode].selectedFret.classList.remove('correct-flash');
-                        inputEl.value = "";
-                        inputEl.focus();
                     } else if (mode === 3) {
                         nextMode3Turn();
                     }
@@ -679,9 +668,6 @@
                     states[mode].selectedFret.classList.remove('wrong-flash');
                     const tempLabel = states[mode].selectedFret.querySelector('.temp-label');
                     if (tempLabel) states[mode].selectedFret.removeChild(tempLabel);
-                    
-                    inputEl.value = "";
-                    inputEl.focus();
                 }, 1500);
             }
             updateScoreDisplay();
@@ -746,6 +732,35 @@
                 const mode = parseInt(e.target.dataset.mode);
                 if(currentMode !== mode) setMode(mode);
             });
+        });
+
+        // Keypad: sharps above, naturals below (one row of 12 when the phone is sideways)
+        const sharpColumns = { 'C#': 2, 'D#': 4, 'F#': 8, 'G#': 10, 'A#': 12 };
+        const naturals = notes.filter(n => !n.includes('#'));
+        document.querySelectorAll('.keys').forEach(pad => {
+            notes.forEach(note => {
+                const key = document.createElement('button');
+                key.type = 'button';
+                key.textContent = note;
+                if (note.includes('#')) {
+                    key.className = 'sharp';
+                    key.style.gridRow = 1;
+                    key.style.gridColumn = `${sharpColumns[note]} / span 2`;
+                } else {
+                    key.style.gridRow = 2;
+                    key.style.gridColumn = `${naturals.indexOf(note) * 2 + 1} / span 2`;
+                }
+                key.addEventListener('click', () => handleAnswer(Number(pad.dataset.mode), note));
+                pad.appendChild(key);
+            });
+        });
+
+        // Computer keyboard: type the note, then Enter
+        let typed = '';
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { if (typed) handleAnswer(currentMode, typed); typed = ''; }
+            else if (/^[a-g]$/i.test(e.key) && !(typed && e.key.toLowerCase() === 'b')) typed = e.key;
+            else if (e.key === '#' || e.key.toLowerCase() === 'b') typed += e.key;
         });
 
         buildFretboards();
