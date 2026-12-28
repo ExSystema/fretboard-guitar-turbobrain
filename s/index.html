@@ -348,7 +348,7 @@ function show(){
   } else {
     m.appendChild(el('p',{class:'kick'},'Progressions d’accords &amp; gammes')); m.appendChild(el('h1',{},'Écouter et jouer'));
     m.appendChild(el('p',{},'Choisissez votre tome, puis une rubrique.'));
-    m.appendChild(el('div',{class:'tools'},'<a href="../">Le jeu des notes<small>Retrouvez les notes sur le manche</small></a><a href="../metronome/">Métronome et rythmiques<small>Jouez en mesure</small></a><a href="../audio/">Fichiers audio<small>À télécharger</small></a>'));
+    m.appendChild(el('div',{class:'tools'},'<a href="../fr/">Le jeu des notes<small>Retrouvez les notes sur le manche</small></a><a href="../metronome/">Métronome et rythmiques<small>Jouez en mesure</small></a><a href="../audio/">Fichiers audio<small>À télécharger</small></a>'));
     const NIV={1:'Débutant',2:'Intermédiaire',3:'Avancé'};
     for(const t of [1,2,3]){
       const list=Object.entries(P).filter(([,p])=>p.t===t).sort((a,b)=>a[1].o-b[1].o), parts=new Map();

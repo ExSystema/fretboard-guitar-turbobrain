@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Les notes du manche - Édition Garage Rock</title>
+    <style>
+        :root {
+            --bg-base: #232328;
+            --text-main: #ffffff;
+            --text-sub: #cbd5e1;
+            --rock-red: #e11d48;
+            --rock-red-glow: rgba(225, 29, 72, 0.5);
+            --rock-green: #10b981;
+            --rock-green-glow: rgba(16, 185, 129, 0.5);
+            --amp-panel: #18181b;
+            --fret-metal: #a1a1aa;
+            --wood-rosewood: #140d08;
+            --string-bright: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            text-align: center;
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 50% 30%, rgba(225, 29, 72, 0.12) 0%, transparent 70%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0, rgba(255,255,255,0.03) 2px, transparent 0, transparent 16px),
+                repeating-linear-gradient(-45deg, rgba(225, 29, 72, 0.05) 0, rgba(225, 29, 72, 0.05) 2px, transparent 0, transparent 16px);
+            color: var(--text-main);
+            margin: 0;
+            padding: 24px 16px 130px 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Header */
+        .header-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-evenly;
+            gap: 0;
+            min-height: 14vh;
+            margin: 0 auto 20px auto;
+            max-width: 600px;
+        }
+
+        h1 { 
+            margin: 0; 
+            font-size: 1.5rem; 
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8), 0 0 15px var(--rock-red-glow);
+        }
+
+        .score-badge {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #fb7185;
+            background: rgba(15, 15, 18, 0.8);
+            border: 1px solid rgba(225, 29, 72, 0.6);
+            padding: 6px 16px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            display: inline-block;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+        p.instruction { 
+            color: var(--text-sub); 
+            margin: 0; 
+            font-size: 0.95rem;
+            font-weight: 500;
+            min-height: 24px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        /* Floating Controls Container */
+        #floating-controls {
+            position: fixed;
+            bottom: 70px;
+            right: 16px;
+            display: flex;
+            gap: 10px;
+            z-index: 99;
+        }
+
+        #floating-controls button {
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px 18px;
+            border-radius: 30px; 
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.7);
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        #reset-btn {
+            background-color: var(--rock-red);
+        }
+        #reset-btn:active { 
+            background-color: #be123c;
+        }
+
+        #fret-toggle-btn {
+            background-color: #18181b;
+        }
+        #fret-toggle-btn:active {
+            background-color: #27272a;
+        }
+
+        #floating-controls button:active {
+            transform: scale(0.96);
+        }
+
+        .target-area, .interaction-area {
+            background: var(--amp-panel);
+            padding: 16px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+            min-width: 260px;
+            margin-left: auto;
+            margin-right: auto;
+            display: inline-block;
+            border: 2px solid #3f3f46;
+        }
+
+        .target-area span, .question-text {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .target-note {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #fff;
+            margin: 0;
+            line-height: 1;
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
+        }
+
+        /* Note keypad: the only keys the game needs */
+        .keys { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; width: min(calc(100vw - 60px), 430px); margin: 0 auto; }
+        .keys button {
+            grid-column: span 2; height: 46px; padding: 0; border-radius: 8px; border: 1px solid #52525b;
+            background: #09090b; color: #fff; font-size: 1.15rem; font-weight: 800; cursor: pointer;
+            touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        .interaction-area { padding-left: 10px; padding-right: 10px; }
+        .keys button.sharp { background: #3f3f46; font-size: 1rem; }
+        .keys button:active { background: var(--rock-red); }
+
+        .feedback {
+            font-size: 1rem;
+            font-weight: 700;
+            min-height: 24px;
+            margin-bottom: 20px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+        .correct { color: #4ade80; }
+        .wrong { color: #fb7185; }
+        .info { color: #38bdf8; }
+
+        /* Fretboard */
+        .fretboard {
+            display: flex;
+            flex-direction: column;
+            background-color: var(--wood-rosewood);
+            background-image: 
+                linear-gradient(90deg, rgba(255,255,255,0.03) 0%, transparent 100%),
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.4) 0, rgba(0,0,0,0.4) 2px, transparent 2px, transparent 6px);
+            border: 4px solid #000000;
+            border-radius: 6px;
+            margin: 0 auto 35px auto;
+            width: 100%;
+            max-width: none; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.1);
+            position: relative;
+        }
+
+        .guitar-string {
+            display: flex;
+            position: relative;
+            align-items: center;
+            height: 44px;
+        }
+
+        .guitar-string::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--string-bright);
+            z-index: 1;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.95);
+        }
+
+        .guitar-string:nth-child(4)::before { height: 3px; background-color: #e4e4e7; }
+        .guitar-string:nth-child(5)::before { height: 4px; background-color: #cbd5e1; }
+        .guitar-string:nth-child(6)::before { height: 5px; background-color: #94a3b8; }
+
+        .fret {
+            flex: 1;
+            min-width: 0; 
+            height: 100%;
+            border-right: 2px solid var(--fret-metal);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .fret:active, .fret.selected {
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+        
+        .fret.target-highlight {
+            background-color: rgba(225, 29, 72, 0.55);
+            box-shadow: inset 0 0 0 2px #fff;
+        }
+
+        .dot {
+            position: absolute;
+            width: 10px; 
+            height: 10px;
+            background-color: #f1f5f9;
+            border-radius: 50%;
+            z-index: 0;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.9;
+            pointer-events: none;
+            box-shadow: 0 0 6px rgba(255,255,255,0.6);
+        }
+
+        .fret[data-fret="0"] {
+            border-right: 6px solid #ffffff;
+            background-color: #000000;
+            flex: 0.6; 
+        }
+
+        .correct-flash { background-color: rgba(74, 222, 128, 0.7) !important; }
+        .wrong-flash { background-color: rgba(225, 29, 72, 0.8) !important; }
+        
+        .found-target { 
+            background-color: rgba(74, 222, 128, 0.75) !important; 
+            box-shadow: inset 0 0 0 2px #fff;
+        }
+
+  /* Mode 0 Static Label : 2x plus grand, bien centré et lisible */
+        .static-label {
+            z-index: 10;
+            font-weight: 900;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 2px 6px;
+            border-radius: 4px;
+            position: absolute;
+            pointer-events: none;
+            font-size: 1.45rem; /* ~2x plus gros que le 0.72rem précédent */
+            text-shadow: 0 2px 4px #000;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Bottom Mode Selector */
+        #mode-selector {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(15, 15, 18, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: center;
+            padding: 10px 12px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.7);
+            border-top: 1px solid #3f3f46;
+            z-index: 100;
+        }
+
+        .mode-btn {
+            flex: 1;
+            max-width: 120px;
+            margin: 0 3px;
+            padding: 10px 8px;
+            background-color: #27272a;
+            color: var(--text-sub);
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background-color: var(--rock-red);
+            color: #fff;
+            border-color: #fb7185;
+            box-shadow: 0 0 12px var(--rock-red-glow);
+        }
+
+        /* Mode 0 Special Green Style */
+        .mode-btn[data-mode="0"].active {
+            background-color: var(--rock-green);
+            color: #fff;
+            border-color: #34d399;
+            box-shadow: 0 0 12px var(--rock-green-glow);
+        }
+
+        .temp-label {
+            z-index: 10;
+            font-weight: 900;
+            color: #000000;
+            background: #ffffff;
+            padding: 2px 5px;
+            border-radius: 4px;
+            position: absolute;
+            pointer-events: none;
+            font-size: 0.75rem; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.9);
+        }
+    
+        /* Phone held sideways: everything fits on one screen */
+        @media (orientation: landscape) and (max-height: 560px) {
+            body { padding: 4px 8px 50px 8px; }
+            .header-container { flex-direction: row; justify-content: center; gap: 14px; min-height: 0; max-width: none; margin-bottom: 4px; }
+            h1 { display: none; }
+            .score-badge { font-size: 0.8rem; padding: 2px 10px; }
+            p.instruction { font-size: 0.8rem; min-height: 0; }
+            .fretboard { margin-bottom: 6px; border-width: 2px; }
+            .guitar-string { height: min(34px, 7.6vh); }
+            .static-label { font-size: 0.9rem; padding: 0 4px; }
+            .dot { width: 7px; height: 7px; }
+            .interaction-area, .target-area { padding: 4px 8px; margin-bottom: 2px; border-width: 1px; }
+            .question-text, .target-area span { font-size: 0.7rem; margin-bottom: 3px; }
+            .target-area span { display: inline; margin-right: 8px; }
+            .target-note { display: inline-block; font-size: 1.5rem; }
+            .keys { grid-template-columns: repeat(12, 1fr); width: min(94vw, 640px); gap: 4px; }
+            .keys button { grid-column: auto !important; grid-row: auto !important; height: 38px; font-size: 0.95rem; }
+            .feedback { font-size: 0.85rem; min-height: 18px; margin-bottom: 0; }
+            #mode-selector { padding: 5px 8px; }
+            .mode-btn { padding: 6px; }
+            #floating-controls { top: 4px; bottom: auto; right: 8px; }
+            #floating-controls button { padding: 4px 12px; font-size: 0.75rem; }
+        }
+
+        /* Les noms français sont plus longs : plus petits quand le téléphone est droit */
+        @media (orientation: portrait) and (max-width: 600px) {
+            .static-label { font-size: 0.56rem; padding: 0 1px; letter-spacing: -0.02em; }
+            .temp-label { font-size: 0.56rem; padding: 1px 2px; }
+            .mode-btn { font-size: 0.72rem; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1 id="main-title">Les notes du manche</h1>
+        <div class="score-badge" id="score-badge-wrap">Score : <span id="score">0</span></div>
+        <p id="instruction-0" class="instruction" style="display:none;">Toutes les notes du manche en un coup d’œil.</p>
+        <p id="instruction-1" class="instruction">Touchez une case, puis indiquez la note.</p>
+        <p id="instruction-2" class="instruction" style="display:none;">Trouvez la note partout sur le manche.</p>
+        <p id="instruction-3" class="instruction" style="display:none;">Indiquez la note de la case choisie au hasard.</p>
+    </div>
+
+    <div id="floating-controls">
+        <button id="fret-toggle-btn" onclick="toggleFrets()">20 cases</button>
+        <button id="reset-btn" onclick="resetCurrentMode()">Recommencer</button>
+    </div>
+
+    <!-- MODE 0 -->
+    <div id="mode-0" class="mode-view" style="display:none;">
+        <div id="fretboard-0" class="fretboard"></div>
+    </div>
+
+    <!-- MODE 1 -->
+    <div id="mode-1" class="mode-view">
+        <div id="fretboard-1" class="fretboard"></div>
+        <div id="interaction-area-1" class="interaction-area" style="display:none;">
+            <div id="question-text-1" class="question-text"></div>
+            <div class="keys" data-mode="1"></div>
+        </div>
+        <div id="feedback-1" class="feedback"></div>
+    </div>
+
+    <!-- MODE 2 -->
+    <div id="mode-2" class="mode-view" style="display:none;">
+        <div id="fretboard-2" class="fretboard"></div>
+        <div class="target-area">
+            <span>Trouvez toutes les notes :</span>
+            <div id="target-note-2" class="target-note">?</div>
+        </div>
+        <div id="feedback-2" class="feedback"></div>
+    </div>
+
+    <!-- MODE 3 -->
+    <div id="mode-3" class="mode-view" style="display:none;">
+        <div id="fretboard-3" class="fretboard"></div>
+        <div id="interaction-area-3" class="interaction-area" style="display:inline-block;">
+            <div id="question-text-3" class="question-text">Quelle est cette note ?</div>
+            <div class="keys" data-mode="3"></div>
+        </div>
+        <div id="feedback-3" class="feedback"></div>
+    </div>
+
+    <div id="mode-selector">
+        <button class="mode-btn" data-mode="0">0. Apprendre</button>
+        <button class="mode-btn active" data-mode="1">1. Libre</button>
+        <button class="mode-btn" data-mode="2">2. Inversé</button>
+        <button class="mode-btn" data-mode="3">3. Hasard</button>
+    </div>
+
+    <script>
+        const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        // noms français affichés à l'écran (les lettres restent utilisées dans le code)
+        const FR = { 'C':'Do', 'C#':'Do♯', 'D':'Ré', 'D#':'Ré♯', 'E':'Mi', 'F':'Fa', 'F#':'Fa♯', 'G':'Sol', 'G#':'Sol♯', 'A':'La', 'A#':'La♯', 'B':'Si' };
+        const strings = [
+            { name: 'Mi aigu', rootIndex: 4 }, 
+            { name: 'Si', rootIndex: 11 },     
+            { name: 'Sol', rootIndex: 7 },     
+            { name: 'Ré', rootIndex: 2 },      
+            { name: 'La', rootIndex: 9 },      
+            { name: 'Mi grave', rootIndex: 4 } 
+        ];
+
+        let numFrets = 12;
+        let currentMode = 1;
+
+        const states = {
+            0: { score: 0, isWaiting: false },
+            1: { score: 0, targetNote: "", selectedFret: null, isWaiting: false },
+            2: { score: 0, targetNote: "", totalTargets: 0, foundTargets: 0, foundElements: [], isWaiting: false },
+            3: { score: 0, targetNote: "", selectedFret: null, isWaiting: false }
+        };
+
+        const scoreEl = document.getElementById('score');
+        const scoreBadgeWrap = document.getElementById('score-badge-wrap');
+        const resetBtn = document.getElementById('reset-btn');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        function toggleFrets() {
+            numFrets = numFrets === 12 ? 20 : 12;
+            document.getElementById('fret-toggle-btn').innerText = numFrets === 12 ? "20 cases" : "12 cases";
+            buildFretboards();
+            resetAllModes();
+        }
+
+        function resetAllModes() {
+            const activeMode = currentMode;
+            [0, 1, 2, 3].forEach(mode => {
+                currentMode = mode;
+                resetCurrentMode();
+            });
+            currentMode = activeMode;
+            setMode(activeMode);
+        }
+
+        function buildFretboards() {
+            const singleDots = [3, 5, 7, 9, 15, 17, 19];
+            
+            [0, 1, 2, 3].forEach(mode => {
+                const board = document.getElementById(`fretboard-${mode}`);
+                board.innerHTML = '';
+                strings.forEach((string, stringIdx) => {
+                    const stringRow = document.createElement('div');
+                    stringRow.className = 'guitar-string';
+
+                    for (let fret = 0; fret <= numFrets; fret++) {
+                        const fretCell = document.createElement('div');
+                        fretCell.className = 'fret';
+                        fretCell.dataset.string = stringIdx;
+                        fretCell.dataset.fret = fret;
+                        fretCell.dataset.stringName = string.name;
+
+                        const noteIndex = (string.rootIndex + fret) % 12;
+                        const noteName = notes[noteIndex];
+                        fretCell.dataset.note = noteName;
+
+                        if (stringIdx === 2 && singleDots.includes(fret)) {
+                            const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
+                        }
+                        if ((fret === 12) && (stringIdx === 1 || stringIdx === 3)) {
+                            const dot = document.createElement('div'); dot.className = 'dot'; dot.style.top = '100%'; fretCell.appendChild(dot);
+                        }
+
+                        if (mode === 0) {
+                            const label = document.createElement('span');
+                            label.className = 'static-label';
+                            label.textContent = FR[noteName];
+                            fretCell.appendChild(label);
+                        } else {
+                            fretCell.addEventListener('click', () => handleFretClick(fretCell, mode));
+                        }
+
+                        stringRow.appendChild(fretCell);
+                    }
+                    board.appendChild(stringRow);
+                });
+            });
+        }
+
+        function clearBoardHighlights(mode) {
+            if (mode === 0) return;
+            document.querySelectorAll(`#fretboard-${mode} .fret`).forEach(f => {
+                f.classList.remove('selected', 'target-highlight', 'correct-flash', 'wrong-flash', 'found-target');
+                const tempLabel = f.querySelector('.temp-label');
+                if(tempLabel) f.removeChild(tempLabel);
+            });
+            if (mode === 1 || mode === 3) {
+                states[mode].selectedFret = null;
+            }
+        }
+
+        function setFeedback(mode, msg, type = "") {
+            const fb = document.getElementById(`feedback-${mode}`);
+            if (fb) {
+                fb.textContent = msg;
+                fb.className = `feedback ${type}`;
+            }
+        }
+
+        function updateScoreDisplay() {
+            scoreEl.textContent = states[currentMode].score;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            updateScoreDisplay();
+            
+            document.querySelectorAll('.mode-view').forEach(el => el.style.display = 'none');
+            document.getElementById(`mode-${mode}`).style.display = 'block';
+
+            [0, 1, 2, 3].forEach(m => {
+                document.getElementById(`instruction-${m}`).style.display = m === mode ? 'block' : 'none';
+            });
+            
+            if (mode === 0) {
+                scoreBadgeWrap.style.visibility = 'hidden';
+                resetBtn.style.display = 'none';
+            } else {
+                scoreBadgeWrap.style.visibility = 'visible';
+                resetBtn.style.display = 'block';
+            }
+
+            modeBtns.forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.mode) === mode);
+            });
+        }
+
+        function resetCurrentMode() {
+            states[currentMode].score = 0;
+            states[currentMode].isWaiting = false;
+            updateScoreDisplay();
+            
+            clearBoardHighlights(currentMode);
+            setFeedback(currentMode, "");
+
+            if (currentMode === 1) {
+                document.getElementById('interaction-area-1').style.display = 'none';
+            } else if (currentMode === 2) {
+                nextMode2Turn();
+            } else if (currentMode === 3) {
+                nextMode3Turn();
+            }
+        }
+
+        function nextMode2Turn() {
+            clearBoardHighlights(2);
+            states[2].targetNote = notes[Math.floor(Math.random() * notes.length)];
+            document.getElementById('target-note-2').textContent = FR[states[2].targetNote];
+            
+            states[2].totalTargets = 0;
+            states[2].foundTargets = 0;
+            states[2].foundElements = [];
+            
+            document.querySelectorAll(`#fretboard-2 .fret`).forEach(f => {
+                if(f.dataset.note === states[2].targetNote) {
+                    states[2].totalTargets++;
+                }
+            });
+            
+            setFeedback(2, `Trouvez-les toutes ! (0 / ${states[2].totalTargets})`, "info");
+            states[2].isWaiting = false;
+        }
+
+        function nextMode3Turn() {
+            clearBoardHighlights(3);
+            const s = Math.floor(Math.random() * 6);
+            const f = Math.floor(Math.random() * (numFrets + 1));
+            
+            const cell = document.querySelector(`#fretboard-3 .fret[data-string="${s}"][data-fret="${f}"]`);
+            cell.classList.add('target-highlight');
+            states[3].selectedFret = cell;
+            states[3].targetNote = cell.dataset.note;
+            
+            document.getElementById('question-text-3').innerHTML = `Quelle est cette note ?`;
+            setFeedback(3, "");
+            states[3].isWaiting = false;
+        }
+
+        function handleFretClick(fretCell, mode) {
+            if (states[mode].isWaiting || currentMode !== mode) return;
+
+            if (mode === 1) {
+                clearBoardHighlights(1);
+                fretCell.classList.add('selected');
+                states[1].selectedFret = fretCell;
+                states[1].targetNote = fretCell.dataset.note;
+                
+                document.getElementById('interaction-area-1').style.display = 'inline-block';
+                const fNum = parseInt(fretCell.dataset.fret);
+                const fName = fNum === 0 ? "à vide" : `case ${fNum}`;
+                document.getElementById('question-text-1').innerHTML = `Corde <strong>${fretCell.dataset.stringName}</strong>, <strong>${fName}</strong>.`;
+                
+                setFeedback(1, "");
+            } 
+            else if (mode === 2) {
+                checkAnswerMode2(fretCell);
+            }
+        }
+
+        function formatInput(val) {
+            let answer = val.trim().toUpperCase();
+            const enharmonics = { 'DB': 'C#', 'EB': 'D#', 'GB': 'F#', 'AB': 'G#', 'BB': 'A#' };
+            return enharmonics[answer] || answer;
+        }
+
+        function handleAnswer(mode, value) {
+            if (!states[mode].selectedFret || states[mode].isWaiting) return;
+            
+            const answer = formatInput(value);
+            if (!answer) return;
+
+            states[mode].isWaiting = true;
+            
+            if (answer === states[mode].targetNote) {
+                setFeedback(mode, `✅ Bravo ! (${FR[states[mode].targetNote]})`, "correct");
+                states[mode].score += 10;
+                states[mode].selectedFret.classList.add('correct-flash');
+                showTempLabel(states[mode].selectedFret, FR[states[mode].targetNote]);
+                
+                setTimeout(() => {
+                    states[mode].isWaiting = false;
+                    if (mode === 1) {
+                        states[mode].selectedFret.classList.remove('correct-flash');
+                    } else if (mode === 3) {
+                        nextMode3Turn();
+                    }
+                }, 1000);
+
+            } else {
+                setFeedback(mode, `❌ Raté. C’était ${FR[states[mode].targetNote]}.`, "wrong");
+                states[mode].score = Math.max(0, states[mode].score - 5);
+                states[mode].selectedFret.classList.add('wrong-flash');
+                showTempLabel(states[mode].selectedFret, FR[states[mode].targetNote]);
+                
+                setTimeout(() => {
+                    states[mode].isWaiting = false;
+                    states[mode].selectedFret.classList.remove('wrong-flash');
+                    const tempLabel = states[mode].selectedFret.querySelector('.temp-label');
+                    if (tempLabel) states[mode].selectedFret.removeChild(tempLabel);
+                }, 1500);
+            }
+            updateScoreDisplay();
+        }
+
+        function checkAnswerMode2(fretCell) {
+            const clickedNote = fretCell.dataset.note;
+
+            if (clickedNote === states[2].targetNote) {
+                if (states[2].foundElements.includes(fretCell)) return; 
+                
+                states[2].foundElements.push(fretCell);
+                states[2].foundTargets++;
+                
+                fretCell.classList.add('found-target');
+                showTempLabel(fretCell, FR[clickedNote]);
+
+                if (states[2].foundTargets === states[2].totalTargets) {
+                    states[2].isWaiting = true;
+                    setFeedback(2, `✅ Parfait ! Toutes trouvées (${states[2].foundTargets} / ${states[2].totalTargets})`, "correct");
+                    states[2].score += 20; 
+                    updateScoreDisplay();
+                    
+                    setTimeout(() => {
+                        nextMode2Turn();
+                    }, 1500);
+                } else {
+                    setFeedback(2, `Bien ! (${states[2].foundTargets} / ${states[2].totalTargets})`, "correct");
+                    states[2].score += 5;
+                    updateScoreDisplay();
+                }
+            } else {
+                states[2].isWaiting = true;
+                fretCell.classList.add('wrong-flash');
+                showTempLabel(fretCell, FR[clickedNote]);
+                setFeedback(2, `❌ Raté, c’était ${FR[clickedNote]}.`, "wrong");
+                states[2].score = Math.max(0, states[2].score - 5);
+                updateScoreDisplay();
+                
+                setTimeout(() => {
+                    const tempLabel = fretCell.querySelector('.temp-label');
+                    if (tempLabel && !states[2].foundElements.includes(fretCell)) fretCell.removeChild(tempLabel);
+                    fretCell.classList.remove('wrong-flash');
+                    
+                    setFeedback(2, `Trouvez-les toutes ! (${states[2].foundTargets} / ${states[2].totalTargets})`, "info");
+                    states[2].isWaiting = false;
+                }, 1200);
+            }
+        }
+
+        function showTempLabel(cell, text) {
+            if (!cell.querySelector('.temp-label')) {
+                const label = document.createElement('span');
+                label.className = 'temp-label';
+                label.textContent = text;
+                cell.appendChild(label);
+            }
+        }
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const mode = parseInt(e.target.dataset.mode);
+                if(currentMode !== mode) setMode(mode);
+            });
+        });
+
+        // Keypad: sharps above, naturals below (one row of 12 when the phone is sideways)
+        const sharpColumns = { 'C#': 2, 'D#': 4, 'F#': 8, 'G#': 10, 'A#': 12 };
+        const naturals = notes.filter(n => !n.includes('#'));
+        document.querySelectorAll('.keys').forEach(pad => {
+            notes.forEach(note => {
+                const key = document.createElement('button');
+                key.type = 'button';
+                key.textContent = FR[note];
+                if (note.includes('#')) {
+                    key.className = 'sharp';
+                    key.style.gridRow = 1;
+                    key.style.gridColumn = `${sharpColumns[note]} / span 2`;
+                } else {
+                    key.style.gridRow = 2;
+                    key.style.gridColumn = `${naturals.indexOf(note) * 2 + 1} / span 2`;
+                }
+                key.addEventListener('click', () => handleAnswer(Number(pad.dataset.mode), note));
+                pad.appendChild(key);
+            });
+        });
+
+        // Clavier d'ordinateur : taper la note (do, ré, fa#, sib…) puis Entrée
+        let typed = '';
+        const LETTRES = { do:'C', re:'D', mi:'E', fa:'F', sol:'G', la:'A', si:'B' };
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const m = typed.toLowerCase().replace(/é/g, 'e').match(/^(do|re|mi|fa|sol|la|si)([#♯b♭]?)$/);
+                if (m) handleAnswer(currentMode, LETTRES[m[1]] + (m[2] === '' ? '' : (m[2] === '#' || m[2] === '♯') ? '#' : 'B'));
+                typed = '';
+            }
+            else if (e.key.length === 1) typed = (typed + e.key).slice(-4).replace(/^\s+/, '');
+            else if (e.key === 'Escape' || e.key === 'Backspace') typed = '';
+        });
+
+        buildFretboards();
+        resetAllModes(); 
+    </script>
+
+    <!-- Phone held upright: short tip suggesting landscape, then it goes away -->
+    <div id="rotate-tip" role="status" style="display:none; position:fixed; top:12px; left:12px; right:12px; z-index:1000; margin:0 auto; max-width:420px; padding:12px 16px; background:#ffffff; color:#141414; border-radius:10px; font-size:0.95rem; font-weight:700; line-height:1.4; box-shadow:0 6px 20px rgba(0,0,0,0.6); transition:opacity 0.5s;"></div>
+    <script>
+        (function () {
+            var upright = window.matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 600px)');
+            if (!upright.matches) return;
+            var tip = document.getElementById('rotate-tip');
+            tip.textContent = '\u21BB Nous vous recommandons de passer en mode paysage.';
+            tip.style.display = 'block';
+            function hide() {
+                tip.style.opacity = '0';
+                setTimeout(function () { tip.style.display = 'none'; }, 500);
+            }
+            tip.addEventListener('click', hide);
+            setTimeout(hide, 6000);
+            window.addEventListener('resize', function () { if (!upright.matches) hide(); });
+        })();
+    </script>
+</body>
+</html>
