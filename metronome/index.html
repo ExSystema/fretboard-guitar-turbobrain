@@ -133,7 +133,9 @@ function stroke(sym,t){
   if(cur===9) for(let i=0;i<6;i++)damp(i,t+.22);
 }
 const pat=()=>R[cur][1].split(' ');
+let pre=[];
 function schedule(){
+  while(pre.length&&pre[0].t<ctx.currentTime+.12){ const c=pre.shift(); click(c.t,c.s); }
   const p=pat(), n=p.length, per=n/4, beat=60/bpm;
   while(nextT<ctx.currentTime+.12){
     const i=step%n;
@@ -156,6 +158,7 @@ function draw(){
 }
 function start(){
   init(); playing=true; step=0; queue=[]; nextT=ctx.currentTime+.08;
+  const q=60/bpm; pre=[0,1,2,3].map(i=>({t:nextT+i*q,s:i===0})); nextT+=4*q;   /* 4 clics avant de partir */
   schedule(); loop=setInterval(schedule,30); draw();
   $('play').textContent='Arrêter'; $('play').setAttribute('aria-pressed','true');
 }
