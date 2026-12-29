@@ -113,6 +113,15 @@ function corde(f,buf,y,sr,n){
   for(let i=0;i<n;i++) y[i]*=.85/(max||1)*Math.min(1,i/in_)*Math.min(1,(n-i)/fin);
   return buf;
 }
+/* guitare électrique : les cordes saturent ensemble dans un petit ampli */
+let ampli;
+function electrique(){
+  const pre=ctx.createGain(), sat=ctx.createWaveShaper(), bas=ctx.createBiquadFilter(), haut=ctx.createBiquadFilter(), g=ctx.createGain();
+  const c=new Float32Array(1024); for(let i=0;i<1024;i++) c[i]=Math.tanh(3*(i/511.5-1));
+  pre.gain.value=2.6; sat.curve=c; sat.oversample='4x'; bas.type='highpass'; bas.frequency.value=110; haut.type='lowpass'; haut.frequency.value=3400; haut.Q.value=.9; g.gain.value=.42;
+  [pre,sat,bas,haut,g].reduce((a,b)=>(a.connect(b),b)); g.connect(out);
+  return pre;
+}
 /* la caisse de la guitare : graves renforcés, aigus adoucis, un peu de pièce */
 function caisse(){
   const f=(type,freq,Q,gain)=>{ const b=ctx.createBiquadFilter(); b.type=type; b.frequency.value=freq; b.Q.value=Q; b.gain.value=gain||0; return b; };
@@ -128,7 +137,7 @@ function init(){
   if(!ctx){
     try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
     ctx=new (window.AudioContext||window.webkitAudioContext)();
-    out=ctx.createDynamicsCompressor(); out.connect(ctx.destination); body=caisse();
+    out=ctx.createDynamicsCompressor(); out.connect(ctx.destination); body=caisse(); ampli=electrique();
     noise=ctx.createBuffer(1,ctx.sampleRate*.2,ctx.sampleRate);
     const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
   }
@@ -139,7 +148,7 @@ function hush(){ Object.keys(voices).forEach(s=>damp(s,ctx.currentTime)); }
 function pluck(str,midi,t,vol,o={}){
   damp(str,t);
   const s=ctx.createBufferSource(), g=ctx.createGain(), beat=60/bpm, r=s.playbackRate;
-  s.buffer=wave(midi,o.harm); g.gain.value=vol; s.connect(g).connect(body);
+  s.buffer=wave(midi,o.harm); g.gain.value=vol; s.connect(g).connect(o.el?ampli:body);
   if(o.pm){ g.gain.setValueAtTime(vol*1.3,t); g.gain.setTargetAtTime(0,t+.01,.06); }
   if(o.from){ r.setValueAtTime(Math.pow(2,o.from/12),t); r.linearRampToValueAtTime(1,t+Math.min(.18,beat/3)); }
   if(o.bend){ r.setValueAtTime(1,t+.05); r.linearRampToValueAtTime(Math.pow(2,2/12),t+.05+beat*.4); }
@@ -187,7 +196,7 @@ function gridEvents(it,vr){
       for(let x=0;x<4;x++) ev.push({b:start+x,f:t=>{ if($('clk').checked) click(t,x===0); }});
       at+=4;
     } else {
-      const p=vr.pats[vr.pb[b]], c=p.p.split(' '), o=Object.assign({v},p);
+      const p=vr.pats[vr.pb[b]], c=p.p.split(' '), o=Object.assign({v,el:/^R15/.test(it.n)},p);
       const air=vr.leads?vr.leads[b]:vr.lead; if(air) air.forEach(([s,f],x)=>ev.push({b:start+x,f:t=>pluck(10+s,OPEN[s]+f,t+.004,.62)}));
       c.forEach((x,i)=>ev.push({b:start+swing(i*p.d,p.sw),f:t=>{
         if($('clk').checked&&(p.clicks?p.clicks.includes(i):i%p.c===0)) click(t,i===0); stroke(x,t,o); }}));
